@@ -9,5 +9,6 @@ import cs302.g4t4.account_service.dto.User;
 public interface AuthenticationAndAuthorizationClient {
     @PostMapping("/register")
     String registerUser(@RequestBody User user);
-    // Add more methods for login, verify, etc. as needed
+    @PostMapping("/login")
+    String loginUser(@RequestBody User user);
 }
