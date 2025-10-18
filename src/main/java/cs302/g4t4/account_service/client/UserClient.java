@@ -8,6 +8,8 @@ import cs302.g4t4.account_service.dto.User;
 
 @FeignClient(name = "user-service", url = "${user.service.url}")
 public interface UserClient {
+    @GetMapping("/health")
+    String healthCheck();
 	@PostMapping("/users")
 	User createUser(@RequestBody User user);
     @GetMapping("/users")
