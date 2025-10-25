@@ -42,18 +42,77 @@ public class AccountController {
     }
 
     @PostMapping("/register")
-    public String register(@RequestBody User user) {
-        // Create user in user service
-        User createdUser = userClient.createUser(user);
-        // Register user in auth service (optional, adjust as needed)
-        String JWT_token = authClient.registerUser(createdUser);
-        return JWT_token;
+    public ResponseEntity<Map<String, Object>> register(@RequestBody User user) {
+        // 3. Normalize token response for frontend
+        Map<String, Object> result = new HashMap<>();
+        
+        try {
+            // 1. Create user in user-service
+            User createdUser = userClient.createUser(user);
+
+            // 2. Register user in auth-service (or Cognito)
+            Map<String, Object> authResponse = authClient.registerUser(createdUser);
+
+            if (authResponse.containsKey("token")) {
+                // Local placeholder structure
+                result.put("id_token", authResponse.get("token"));
+            } else if (authResponse.containsKey("AuthenticationResult")) {
+                // Cognito AdminInitiateAuth structure
+                Map<String, Object> authResult = (Map<String, Object>) authResponse.get("AuthenticationResult");
+                result.put("id_token", authResult.get("IdToken"));
+                result.put("access_token", authResult.get("AccessToken"));
+                result.put("refresh_token", authResult.get("RefreshToken"));
+                result.put("token_type", authResult.get("TokenType"));
+                result.put("expires_in", authResult.get("ExpiresIn"));
+            } else if (authResponse.containsKey("id_token")) {
+                // Cognito OAuth2 structure
+                result.putAll(authResponse);
+            }
+
+            return ResponseEntity.ok(result);
+        } catch (feign.FeignException.Conflict e) {
+            // 409 Conflict → user already exists
+            result.put("message", "User already exists");
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(result);
+
+        } catch (feign.FeignException.BadRequest e) {
+            // 400 Bad Request → invalid data
+            result.put("message", "Invalid registration data");
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(result);
+
+        } catch (feign.FeignException e) {
+            // Any other Feign exception (e.g., downstream 500)
+            result.put("message", "Error contacting user or auth service: " + e.status());
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(result);
+
+        } catch (Exception e) {
+            // Catch any other unexpected exceptions
+            result.put("message", "Unexpected error: " + e.getMessage());
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(result);
+        }
     }
 
+
     @PostMapping("/login")
-    public String login(@RequestBody User user) {
-        User foundUser = userClient.getUserByUsernameOrEmailAndPassword(user);
-        String JWT_token = authClient.loginUser(foundUser);
-        return JWT_token;
+    public ResponseEntity<Map<String, Object>> login(@RequestBody User user) {
+        Map<String, Object> authResponse = authClient.loginUser(user);
+
+        Map<String, Object> result = new HashMap<>();
+
+        if (authResponse.containsKey("token")) {
+            result.put("id_token", authResponse.get("token"));
+        } else if (authResponse.containsKey("AuthenticationResult")) {
+            Map<String, Object> authResult = (Map<String, Object>) authResponse.get("AuthenticationResult");
+            result.put("id_token", authResult.get("IdToken"));
+            result.put("access_token", authResult.get("AccessToken"));
+            result.put("refresh_token", authResult.get("RefreshToken"));
+            result.put("token_type", authResult.get("TokenType"));
+            result.put("expires_in", authResult.get("ExpiresIn"));
+        } else if (authResponse.containsKey("id_token")) {
+            result.putAll(authResponse);
+        }
+
+        return ResponseEntity.ok(result);
     }
+
 }

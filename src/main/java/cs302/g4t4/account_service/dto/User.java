@@ -1,6 +1,9 @@
 package cs302.g4t4.account_service.dto;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 public class User {
+	@JsonProperty("user_id")
 	private Integer userId;
 	private String username;
 	private String email;

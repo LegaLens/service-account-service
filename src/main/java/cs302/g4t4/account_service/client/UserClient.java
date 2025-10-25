@@ -12,6 +12,6 @@ public interface UserClient {
     String healthCheck();
 	@PostMapping("/users")
 	User createUser(@RequestBody User user);
-    @GetMapping("/users")
+    @PostMapping("/users/login")
     User getUserByUsernameOrEmailAndPassword(@RequestBody User user);
 }
