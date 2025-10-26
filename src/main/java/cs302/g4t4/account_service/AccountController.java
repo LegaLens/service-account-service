@@ -1,0 +1,88 @@
+package cs302.g4t4.account_service;
+
+import org.springframework.web.bind.annotation.RestController;
+
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.ResponseEntity;
+
+import java.io.IOException;
+import java.net.InetAddress;
+import java.net.UnknownHostException;
+import java.util.HashMap;
+import java.util.Map;
+
+import software.amazon.awssdk.services.cognitoidentityprovider.CognitoIdentityProviderClient;
+import software.amazon.awssdk.services.cognitoidentityprovider.model.DeleteUserRequest;
+import software.amazon.awssdk.services.cognitoidentityprovider.model.CognitoIdentityProviderException;
+import software.amazon.awssdk.regions.Region;
+
+
+@RestController
+@RequestMapping("/account-service")
+public class AccountController {
+
+    @Value("${app.aws.region}")
+    private String awsRegion;
+
+    @RequestMapping(value = "/health", method = RequestMethod.GET)
+    public ResponseEntity<Map<String, Object>> healthCheck() {
+        Map<String, Object> response = new HashMap<>();
+        try {
+            InetAddress inetAddress = InetAddress.getLocalHost();
+            String localIp = inetAddress.getHostAddress();
+
+            response.put("message", "Service is healthy.");
+            response.put("service", "account-service");
+            response.put("ip_address", localIp);
+            return ResponseEntity.ok(response);
+        } catch (UnknownHostException e) {
+            response.put("message", "Service is healthy but unable to get IP.");
+            response.put("service", "account-service");
+            response.put("ip_address", "unknown");
+            return ResponseEntity.ok(response);
+        }
+    }
+
+    @RequestMapping(value = "/logout", method = RequestMethod.POST)
+    public void logout(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
+        // Forward the request internally to Spring’s /logout endpoint
+        request.getRequestDispatcher("/logout").forward(request, response);
+    }
+
+    @RequestMapping(value = "/login", method = RequestMethod.POST)
+    public void login(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
+        // Forward the request internally to Spring’s /login endpoint
+        request.getRequestDispatcher("/oauth2/authorization/cognito").forward(request, response);
+    }
+    
+    @RequestMapping(value = "/delete", method=RequestMethod.DELETE)
+    public ResponseEntity<Map<String, Object>> deleteAccount(@RequestHeader("Authorization") String accessToken) {
+
+        Map<String, Object> response = new HashMap<>();
+
+        try (CognitoIdentityProviderClient cognitoClient = CognitoIdentityProviderClient.builder()
+                .region(Region.of(awsRegion))
+                .build()) {
+
+            DeleteUserRequest deleteRequest = DeleteUserRequest.builder()
+                    .accessToken(accessToken.replace("Bearer ", "")) // remove Bearer if included
+                    .build();
+
+            cognitoClient.deleteUser(deleteRequest);
+
+            response.put("message", "User account deleted successfully.");
+            return ResponseEntity.ok(response);
+
+        } catch (CognitoIdentityProviderException e) {
+            response.put("error", e.awsErrorDetails().errorMessage());
+            return ResponseEntity.status(400).body(response);
+        }
+    }    
+}
