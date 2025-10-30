@@ -19,7 +19,7 @@ release-image:
   services:
     - docker:28.3.2-dind
   variables:
-    ECS_REGISTRY: 642886299285.dkr.ecr.ap-southeast-1.amazonaws.com/legalens
+    ECR_REGISTRY: 642886299285.dkr.ecr.ap-southeast-1.amazonaws.com/legalens
     ECR_REPOSITORY: account-service
   before_script:
     - apk add --no-cache aws-cli
