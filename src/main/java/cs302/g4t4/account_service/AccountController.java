@@ -16,6 +16,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.security.oauth2.client.OAuth2AuthorizedClient;
 import org.springframework.security.oauth2.client.OAuth2AuthorizedClientService;
 import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.io.IOException;
 import java.net.InetAddress;
@@ -59,9 +60,9 @@ public class AccountController {
     }
 
     @RequestMapping(value = "/logout", method = RequestMethod.GET)
-    public void logout(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
-        // Forward the request internally to Spring’s /logout endpoint
-        request.getRequestDispatcher("/logout").forward(request, response);
+    public void logout(HttpServletRequest request, HttpServletResponse response) throws IOException {
+        // Redirect to Spring's /logout endpoint
+        response.sendRedirect("/logout");
     }
 
     @RequestMapping(value = "/login", method = RequestMethod.GET)
@@ -71,7 +72,7 @@ public class AccountController {
     }
     
     @RequestMapping(value = "/delete", method=RequestMethod.GET)
-    public ResponseEntity<Void> deleteAccount(OAuth2AuthenticationToken authentication) {
+    public ResponseEntity<Void> deleteAccount(OAuth2AuthenticationToken authentication, HttpServletRequest request, HttpServletResponse response) {
 
         try (CognitoIdentityProviderClient cognitoClient = CognitoIdentityProviderClient.builder()
                 .region(Region.of(awsRegion))
@@ -87,7 +88,11 @@ public class AccountController {
 
             cognitoClient.deleteUser(deleteRequest);
 
-            // Redirect to homepage after successful deletion
+            // Force logout by clearing security context and invalidating session
+            SecurityContextHolder.clearContext();
+            request.getSession().invalidate();
+
+            // Redirect to homepage after successful deletion and logout
             return ResponseEntity.status(HttpStatus.FOUND).header(HttpHeaders.LOCATION, "/").build();
 
         } catch (CognitoIdentityProviderException e) {
