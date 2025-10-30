@@ -1,12 +1,29 @@
 stages:
+  - Static Analysis
   - Test
   - Release
   
+static-analysis:
+  stage: Static Analysis
+  image: maven:3-openjdk-17
+  script:
+    - mvn compile spotbugs:check
+  allow_failure: true  # Don't fail the pipeline on warnings
+  cache:
+    paths:
+      - .m2/repository
+
 integration-tests:
   stage: Test
   image: maven:3-openjdk-17
   script:
     - mvn test
+  coverage: '/Total.*?([0-9]{1,3})%/'
+  artifacts:
+    reports:
+      coverage_report:
+        coverage_format: jacoco
+        path: target/site/jacoco/jacoco.xml
   cache:
     paths:
       - .m2/repository
