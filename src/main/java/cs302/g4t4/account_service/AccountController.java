@@ -6,11 +6,16 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpHeaders;
+import org.springframework.security.oauth2.client.OAuth2AuthorizedClient;
+import org.springframework.security.oauth2.client.OAuth2AuthorizedClientService;
+import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken;
 
 import java.io.IOException;
 import java.net.InetAddress;
@@ -31,6 +36,9 @@ public class AccountController {
     @Value("${app.aws.region}")
     private String awsRegion;
 
+    @Autowired
+    private OAuth2AuthorizedClientService authorizedClientService;
+
     @RequestMapping(value = "/health", method = RequestMethod.GET)
     public ResponseEntity<Map<String, Object>> healthCheck() {
         Map<String, Object> response = new HashMap<>();
@@ -50,39 +58,41 @@ public class AccountController {
         }
     }
 
-    @RequestMapping(value = "/logout", method = RequestMethod.POST)
+    @RequestMapping(value = "/logout", method = RequestMethod.GET)
     public void logout(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
         // Forward the request internally to Spring’s /logout endpoint
         request.getRequestDispatcher("/logout").forward(request, response);
     }
 
-    @RequestMapping(value = "/login", method = RequestMethod.POST)
+    @RequestMapping(value = "/login", method = RequestMethod.GET)
     public void login(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
         // Forward the request internally to Spring’s /login endpoint
         request.getRequestDispatcher("/oauth2/authorization/cognito").forward(request, response);
     }
     
-    @RequestMapping(value = "/delete", method=RequestMethod.DELETE)
-    public ResponseEntity<Map<String, Object>> deleteAccount(@RequestHeader("Authorization") String accessToken) {
-
-        Map<String, Object> response = new HashMap<>();
+    @RequestMapping(value = "/delete", method=RequestMethod.GET)
+    public ResponseEntity<Void> deleteAccount(OAuth2AuthenticationToken authentication) {
 
         try (CognitoIdentityProviderClient cognitoClient = CognitoIdentityProviderClient.builder()
                 .region(Region.of(awsRegion))
                 .build()) {
-
+            
+            OAuth2AuthorizedClient client = authorizedClientService.loadAuthorizedClient(
+                authentication.getAuthorizedClientRegistrationId(),
+                authentication.getName());
+                        
             DeleteUserRequest deleteRequest = DeleteUserRequest.builder()
-                    .accessToken(accessToken.replace("Bearer ", "")) // remove Bearer if included
+                    .accessToken(client.getAccessToken().getTokenValue())
                     .build();
 
             cognitoClient.deleteUser(deleteRequest);
 
-            response.put("message", "User account deleted successfully.");
-            return ResponseEntity.ok(response);
+            // Redirect to homepage after successful deletion
+            return ResponseEntity.status(HttpStatus.FOUND).header(HttpHeaders.LOCATION, "/").build();
 
         } catch (CognitoIdentityProviderException e) {
-            response.put("error", e.awsErrorDetails().errorMessage());
-            return ResponseEntity.status(400).body(response);
+            // Redirect to homepage on error as well
+            return ResponseEntity.status(HttpStatus.FOUND).header(HttpHeaders.LOCATION, "/").build();
         }
     }    
 }

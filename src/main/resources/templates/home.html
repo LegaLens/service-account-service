@@ -25,13 +25,16 @@
                     <br>
                 </div>
                 <div>
-                    <a th:href="@{/logout}"><button>Log out</button></a>
+                    <a th:href="@{/account-service/logout}"><button>Log out</button></a>
+                </div>
+                <div>
+                    <a th:href="@{/account-service/delete}"><button>delete</button></a>
                 </div>
             </div>
 
             <div sec:authorize="isAnonymous()">
                 <div>
-                    <a th:href="@{/oauth2/authorization/cognito}"><button>Log in</button></a>
+                    <a th:href="@{/account-service/login}"><button>Log in</button></a>
                 </div>
             </div>
         </div>

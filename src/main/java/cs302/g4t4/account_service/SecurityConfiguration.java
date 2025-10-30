@@ -29,9 +29,10 @@ public class SecurityConfiguration {
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http.csrf(Customizer.withDefaults())
                 .authorizeHttpRequests(authz -> authz
-                        .requestMatchers("/account-service/**").permitAll()
+                        .requestMatchers("/").permitAll()
                         .anyRequest().authenticated())
-                .oauth2Login(Customizer.withDefaults())
+                .oauth2Login(oauth2 -> oauth2
+                        .defaultSuccessUrl("/", true))
                 .logout(logout -> logout.logoutSuccessHandler(cognitoLogoutHandler));
 
         return http.build();
