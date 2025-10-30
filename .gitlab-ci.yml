@@ -1,17 +1,15 @@
 stages:
-  # - Static Analysis
-  # - Test
+  - Test
   - Release
   
-# integration-tests:
-#   stage: Test
-#   image: docker:28.3.2
-#   services:
-#     - docker:28.3.2-dind
-#   before_script:
-#     - docker info
-#   script:
-#     - docker compose -f ci/compose.test.yaml up --exit-code-from games-pytest
+integration-tests:
+  stage: Test
+  image: maven:3-openjdk-17
+  script:
+    - mvn test
+  cache:
+    paths:
+      - .m2/repository
 
 release-image:
   stage: Release

@@ -15,7 +15,7 @@ RUN chmod +x mvnw
 COPY src src
 
 # Package the application
-RUN ./mvnw clean package
+RUN ./mvnw clean package -DskipTests
 
 # Expose port 8080
 EXPOSE 8080
