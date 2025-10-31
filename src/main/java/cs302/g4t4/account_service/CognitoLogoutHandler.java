@@ -16,25 +16,31 @@ import java.nio.charset.StandardCharsets;
  * See more information <a href="https://docs.aws.amazon.com/cognito/latest/developerguide/logout-endpoint.html">here</a>.
  */
 @Component
-public class CognitoLogoutHandler extends SimpleUrlLogoutSuccessHandler {
+public class CognitoLogoutHandler extends SimpleUrlLogoutSuccessHandler implements Cloneable {
 
     /**
      * The domain of your user pool. Injected from environment as COGNITO_USER_POOL_DOMAIN.
      */
     @Value("${cognito.domain}")
-    private String domain;
+    protected String domain;
 
     /**
      * An allowed callback URL. Injected from environment as COGNITO_LOGOUT_URI.
      */
     @Value("${cognito.logout-uri}")
-    private String logoutRedirectUrl;
+    protected String logoutRedirectUrl;
 
     /**
      * The ID of your User Pool Client. Injected from environment as COGNITO_USER_POOL_CLIENT_ID.
      */
     @Value("${spring.security.oauth2.client.registration.cognito.client-id}")
-    private String userPoolClientId;
+    protected String userPoolClientId;
+
+    public CognitoLogoutHandler(CognitoLogoutHandler original) {
+        this.domain = original.domain;
+        this.logoutRedirectUrl = original.logoutRedirectUrl;
+        this.userPoolClientId = original.userPoolClientId;
+    }
 
     /**
      * Here, we must implement the new logout URL request. We define what URL to send our request to, and set out client_id and logout_uri parameters.
@@ -48,5 +54,18 @@ public class CognitoLogoutHandler extends SimpleUrlLogoutSuccessHandler {
                 .encode(StandardCharsets.UTF_8)
                 .build()
                 .toUriString();
+    }
+
+    /**
+     * Creates a clone of this CognitoLogoutHandler.
+     * @return a cloned instance of CognitoLogoutHandler
+     */
+    @Override
+    public CognitoLogoutHandler clone() {
+        try {
+            return (CognitoLogoutHandler) super.clone();
+        } catch (CloneNotSupportedException e) {
+            return new CognitoLogoutHandler(this);
+        }
     }
 }

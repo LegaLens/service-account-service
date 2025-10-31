@@ -17,12 +17,11 @@ import org.springframework.security.web.SecurityFilterChain;
 @EnableWebSecurity
 public class SecurityConfiguration {
 
-    
     private final CognitoLogoutHandler cognitoLogoutHandler;
 
     // Spring injects the bean here
     public SecurityConfiguration(CognitoLogoutHandler cognitoLogoutHandler) {
-        this.cognitoLogoutHandler = cognitoLogoutHandler;
+        this.cognitoLogoutHandler = cognitoLogoutHandler.clone();
     }
 
     @Bean

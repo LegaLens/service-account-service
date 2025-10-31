@@ -10,6 +10,7 @@ static-analysis:
     - mvn compile spotbugs:check
   allow_failure: true  # Don't fail the pipeline on warnings
   cache:
+    key: "$CI_COMMIT_REF_SLUG"
     paths:
       - .m2/repository
 
@@ -25,6 +26,7 @@ integration-tests:
         coverage_format: jacoco
         path: target/site/jacoco/jacoco.xml
   cache:
+    key: "$CI_COMMIT_REF_SLUG"
     paths:
       - .m2/repository
 
@@ -42,3 +44,7 @@ release-image:
   script:
     - docker build --pull -t "$ECR_REGISTRY/$ECR_REPOSITORY:latest" -t "$ECR_REGISTRY/$ECR_REPOSITORY:$CI_COMMIT_SHA" .
     - docker push "$ECR_REGISTRY/$ECR_REPOSITORY" --all-tags
+  cache:
+    key: "$CI_COMMIT_REF_SLUG"
+    paths:
+      - .m2/repository
