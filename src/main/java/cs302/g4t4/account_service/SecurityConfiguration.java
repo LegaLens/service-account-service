@@ -21,7 +21,7 @@ public class SecurityConfiguration {
 
     // Spring injects the bean here
     public SecurityConfiguration(CognitoLogoutHandler cognitoLogoutHandler) {
-        this.cognitoLogoutHandler = cognitoLogoutHandler.clone();
+        this.cognitoLogoutHandler = cognitoLogoutHandler;
     }
 
     @Bean
