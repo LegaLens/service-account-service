@@ -19,8 +19,7 @@ public class MessagePublisher {
 
     public void publishAccountDeletedEvent(String userId) {
         Map<String, Object> payload = Map.of(
-            // TODO: Determine mapping used by document and users
-            // "user_id", userId,
+            "user_id", userId,
             "timestamp", System.currentTimeMillis()
         );
 
