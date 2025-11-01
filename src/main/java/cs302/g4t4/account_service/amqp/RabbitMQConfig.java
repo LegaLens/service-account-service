@@ -12,7 +12,7 @@ import org.springframework.context.annotation.Configuration;
 public class RabbitMQConfig {
 
     @Value("${rabbitmq.exchange}")
-    private String exchange;
+    public static String exchange;
 
     @Bean
     public TopicExchange topicExchange() {

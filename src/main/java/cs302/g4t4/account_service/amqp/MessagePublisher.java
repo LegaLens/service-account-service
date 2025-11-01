@@ -2,14 +2,12 @@ package cs302.g4t4.account_service.amqp;
 
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.stereotype.Service;
-import org.springframework.beans.factory.annotation.Value;
 import java.util.Map;
+
+import static cs302.g4t4.account_service.amqp.RabbitMQConfig.exchange;
 
 @Service
 public class MessagePublisher {
-
-    @Value("${rabbitmq.exchange}")
-    private String exchange;
 
     private final RabbitTemplate rabbitTemplate;
 
