@@ -2,14 +2,6 @@ stages:
   - Static Analysis
   - Test
   - Release
-
-variables:
-  MAVEN_OPTS: "-Dmaven.repo.local=.m2/repository"
-
-cache:
-  key: "$CI_COMMIT_REF_SLUG"
-  paths:
-    - .m2/repository
   
 static-analysis:
   stage: Static Analysis
@@ -43,4 +35,4 @@ release-image:
     - aws ecr get-login-password --region $AWS_DEFAULT_REGION | docker login --username AWS --password-stdin $ECR_REGISTRY
   script:
     - docker build --pull -t "$ECR_REGISTRY/$ECR_REPOSITORY:latest" -t "$ECR_REGISTRY/$ECR_REPOSITORY:$CI_COMMIT_SHA" .
-    - docker push "$ECR_REGISTRY/$ECR_REPOSITORY" --all-tags
+    - docker push "$ECR_REGISTRY/$ECR_REPOSITORY" --all-tags\
