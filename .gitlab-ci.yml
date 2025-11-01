@@ -2,6 +2,7 @@ stages:
   - Static Analysis
   - Test
   - Release
+  - Deploy
   
 static-analysis:
   stage: Static Analysis
@@ -36,3 +37,28 @@ release-image:
   script:
     - docker build --pull -t "$ECR_REGISTRY/$ECR_REPOSITORY:latest" -t "$ECR_REGISTRY/$ECR_REPOSITORY:$CI_COMMIT_SHA" .
     - docker push "$ECR_REGISTRY/$ECR_REPOSITORY" --all-tags\
+
+deploy-to-ecs:
+  stage: Deploy
+  image:
+    name: amazon/aws-cli:latest
+    entrypoint: [""]
+  before_script: []
+  script:
+    - echo "Forcing new deployment for ECS service..."
+    - aws ecs update-service
+        --cluster $CI_AWS_ECS_CLUSTER
+        --service $CI_AWS_ECS_SERVICE
+        --force-new-deployment
+        --region ap-southeast-1
+    - echo "Waiting for deployment to stabilize..."
+    - aws ecs wait services-stable
+        --cluster $CI_AWS_ECS_CLUSTER
+        --services $CI_AWS_ECS_SERVICE
+        --region ap-southeast-1
+    - echo "Deployment completed successfully"
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+  needs:
+    - release-image
+  when: manual
