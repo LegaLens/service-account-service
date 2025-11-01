@@ -16,6 +16,8 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.security.oauth2.client.OAuth2AuthorizedClient;
 import org.springframework.security.oauth2.client.OAuth2AuthorizedClientService;
 import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.io.IOException;
@@ -29,6 +31,7 @@ import software.amazon.awssdk.services.cognitoidentityprovider.model.DeleteUserR
 import software.amazon.awssdk.services.cognitoidentityprovider.model.CognitoIdentityProviderException;
 import software.amazon.awssdk.regions.Region;
 
+import cs302.g4t4.account_service.amqp.MessagePublisher;
 
 @RestController
 @RequestMapping("/account-service")
@@ -39,6 +42,9 @@ public class AccountController {
 
     @Autowired
     private OAuth2AuthorizedClientService authorizedClientService;
+
+    @Autowired
+    private MessagePublisher messagePublisher;
 
     @RequestMapping(value = "/health", method = RequestMethod.GET)
     public ResponseEntity<Map<String, Object>> healthCheck() {
@@ -72,7 +78,7 @@ public class AccountController {
     }
     
     @RequestMapping(value = "/delete", method=RequestMethod.GET)
-    public ResponseEntity<Void> deleteAccount(OAuth2AuthenticationToken authentication, HttpServletRequest request, HttpServletResponse response) {
+    public ResponseEntity<Void> deleteAccount(OAuth2AuthenticationToken authentication, HttpServletRequest request, HttpServletResponse response, @AuthenticationPrincipal Jwt jwt) {
 
         try (CognitoIdentityProviderClient cognitoClient = CognitoIdentityProviderClient.builder()
                 .region(Region.of(awsRegion))
@@ -87,6 +93,9 @@ public class AccountController {
                     .build();
 
             cognitoClient.deleteUser(deleteRequest);
+
+            // Publish account deleted event
+            messagePublisher.publishAccountDeletedEvent(jwt.getClaimAsString("sub"));
 
             // Force logout by clearing security context and invalidating session
             SecurityContextHolder.clearContext();

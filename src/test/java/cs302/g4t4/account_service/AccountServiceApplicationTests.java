@@ -19,10 +19,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 @TestPropertySource(properties = {
     "COGNITO_USER_POOL_CLIENT_ID=test-client-id",
     "COGNITO_CLIENT_SECRET=test-secret",
-    "COGNITO_REDIRECT_URI=http://localhost/login/oauth2/code/cognito",
     "COGNITO_USER_POOL_DOMAIN=https://test.auth.us-east-1.amazoncognito.com",
     "COGNITO_LOGOUT_URI=http://localhost/",
-    "AWS_REGION=us-east-1"
 })
 class AccountServiceApplicationTests {
 
