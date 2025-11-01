@@ -4,8 +4,6 @@ FROM openjdk:17-alpine
 # Set the working directory inside the container
 WORKDIR /app
 
-RUN chmod 1777 /tmp
-
 # Copy the Maven wrapper and pom.xml files
 COPY mvnw ./
 COPY pom.xml ./
