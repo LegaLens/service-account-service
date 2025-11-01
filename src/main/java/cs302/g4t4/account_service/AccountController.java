@@ -32,10 +32,14 @@ import software.amazon.awssdk.services.cognitoidentityprovider.model.CognitoIden
 import software.amazon.awssdk.regions.Region;
 
 import cs302.g4t4.account_service.amqp.MessagePublisher;
+import org.springframework.web.bind.annotation.GetMapping;
+
 
 @RestController
 @RequestMapping("/account-service")
 public class AccountController {
+
+    private String mockJwtToken;
 
     @Value("${app.aws.region}")
     private String awsRegion;
@@ -108,5 +112,13 @@ public class AccountController {
             // Redirect to homepage on error as well
             return ResponseEntity.status(HttpStatus.FOUND).header(HttpHeaders.LOCATION, "/").build();
         }
-    }    
+    }
+
+    @GetMapping("/jwt")
+    public String getJwtToken(@AuthenticationPrincipal Jwt jwt) {
+        if (jwt != null) {
+            return jwt.getTokenValue();
+        }
+        return "No JWT token found";
+    }
 }
