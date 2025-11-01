@@ -14,14 +14,14 @@ RUN chmod +x mvnw
 # Copy the source code
 COPY src src
 
+# Set environment variable for port
+ENV SERVER_PORT=8080
+
 # Package the application
 RUN ./mvnw clean package -DskipTests
 
 # Expose port 8080
 EXPOSE 8080
-
-# Set environment variable for port
-ENV SERVER_PORT=8080
 
 # Run the Spring Boot application
 CMD ["java", "-jar", "target/account-service-0.0.1-SNAPSHOT.jar"]
