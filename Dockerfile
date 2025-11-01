@@ -14,9 +14,6 @@ RUN chmod +x mvnw
 # Copy the source code
 COPY src src
 
-# Set environment variable for port
-ENV SERVER_PORT=8080
-
 # Package the application
 RUN ./mvnw clean package -DskipTests
 
