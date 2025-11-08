@@ -1,11 +1,17 @@
 package cs302.g4t4.account_service;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.HttpStatusEntryPoint;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 
 /**
  * Class to configure AWS Cognito as an OAuth 2.0 authorizer with Spring Security.
@@ -17,6 +23,10 @@ import org.springframework.security.web.SecurityFilterChain;
 @EnableWebSecurity
 public class SecurityConfiguration {
 
+    @Value("${app.login-success-redirect}")
+    private String cognitoLoginUri;
+
+    @SuppressFBWarnings(value = "EI_EXPOSE_REP2", justification = "CognitoLogoutHandler is immutable and safe to store directly. Trying to solve this creates circular dependency issues when injecting application context.")
     private final CognitoLogoutHandler cognitoLogoutHandler;
 
     // Spring injects the bean here
@@ -26,15 +36,26 @@ public class SecurityConfiguration {
 
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
-        http.csrf(Customizer.withDefaults())
-                .authorizeHttpRequests(authz -> authz
-                        .requestMatchers("/").permitAll()
-                        .requestMatchers("/account-service/health").permitAll()
-                        .anyRequest().authenticated())
-                .oauth2Login(oauth2 -> oauth2
-                        .defaultSuccessUrl("/", true))
-                .logout(logout -> logout.logoutSuccessHandler(cognitoLogoutHandler));
+    http.csrf(csrf -> csrf.ignoringRequestMatchers(
+            PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, "/userLogout")))
+        .authorizeHttpRequests(authz -> authz
+            // allow unauthenticated access to health, and the oauth2 endpoints
+            .requestMatchers("/", "/health", "/userLogin").permitAll()
+            .anyRequest().authenticated())
+        .exceptionHandling(ex -> ex
+            .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
+        .formLogin(form -> form.disable())
+        .oauth2Login(oauth2 -> oauth2
+            .successHandler((request, response, authentication) -> {
+                // On successful authentication, redirect to the configured URI
+                response.sendRedirect(cognitoLoginUri);
+            }))
+        .logout(logout -> logout
+            .logoutRequestMatcher(
+                PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, "/userLogout"))
+            .logoutSuccessHandler(cognitoLogoutHandler)
+        );
 
-        return http.build();
+    return http.build();
     }
 }

@@ -5,6 +5,28 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>AWS Cognito Demo App</title>
+    <script>
+        function deleteAccount() {
+            if (confirm('Are you sure you want to delete your account? This action cannot be undone.')) {
+                fetch('/account-service/userDelete', {
+                    method: 'GET',
+                    credentials: 'same-origin'
+                })
+                .then(response => {
+                    if (response.ok) {
+                        alert('Account deleted successfully');
+                        window.location.href = '/account-service/';
+                    } else {
+                        const errorMsg = response.headers.get('X-Error-Message') || 'Failed to delete account';
+                        alert(errorMsg);
+                    }
+                })
+                .catch(error => {
+                    alert('Error: ' + error.message);
+                });
+            }
+        }
+    </script>
 </head>
 
 <body>
@@ -25,16 +47,16 @@
                     <br>
                 </div>
                 <div>
-                    <a th:href="@{/account-service/logout}"><button>Log out</button></a>
+                    <a th:href="@{/userLogout}"><button>Log out</button></a>
                 </div>
                 <div>
-                    <a th:href="@{/account-service/delete}"><button>delete</button></a>
+                    <button onclick="deleteAccount()">Delete Account</button>
                 </div>
             </div>
 
             <div sec:authorize="isAnonymous()">
                 <div>
-                    <a th:href="@{/account-service/login}"><button>Log in</button></a>
+                    <a th:href="@{/userLogin}"><button>Log in</button></a>
                 </div>
             </div>
         </div>

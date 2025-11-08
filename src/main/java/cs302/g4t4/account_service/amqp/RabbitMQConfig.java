@@ -8,10 +8,16 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+
 @Configuration
 public class RabbitMQConfig {
 
     @Value("${rabbitmq.exchange}")
+    @SuppressFBWarnings(
+        value = "MS_SHOULD_BE_FINAL",
+        justification = "Static field is injected by Spring configuration"
+    )
     public static String exchange;
 
     @Bean
