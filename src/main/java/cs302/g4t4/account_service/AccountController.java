@@ -28,8 +28,6 @@ import software.amazon.awssdk.services.cognitoidentityprovider.model.DeleteUserR
 import software.amazon.awssdk.services.cognitoidentityprovider.model.CognitoIdentityProviderException;
 import software.amazon.awssdk.regions.Region;
 
-import cs302.g4t4.account_service.amqp.MessagePublisher;
-
 
 @RestController
 public class AccountController {
@@ -39,9 +37,6 @@ public class AccountController {
 
     @Autowired
     private OAuth2AuthorizedClientService authorizedClientService;
-
-    @Autowired
-    private MessagePublisher messagePublisher;
 
     @RequestMapping(value = "/health", method = RequestMethod.GET)
     public ResponseEntity<Map<String, Object>> healthCheck() {
