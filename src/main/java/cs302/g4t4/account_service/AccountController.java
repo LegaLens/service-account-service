@@ -12,12 +12,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.HttpHeaders;
 import org.springframework.security.oauth2.client.OAuth2AuthorizedClient;
 import org.springframework.security.oauth2.client.OAuth2AuthorizedClientService;
 import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken;
-import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.io.IOException;
@@ -33,8 +30,8 @@ import software.amazon.awssdk.regions.Region;
 
 import cs302.g4t4.account_service.amqp.MessagePublisher;
 
+
 @RestController
-@RequestMapping("/account-service")
 public class AccountController {
 
     @Value("${app.aws.region}")
@@ -65,20 +62,15 @@ public class AccountController {
         }
     }
 
-    @RequestMapping(value = "/logout", method = RequestMethod.GET)
-    public void logout(HttpServletRequest request, HttpServletResponse response) throws IOException {
-        // Redirect to Spring's /logout endpoint
-        response.sendRedirect("/logout");
-    }
-
-    @RequestMapping(value = "/login", method = RequestMethod.GET)
+    @RequestMapping(value = "/userLogin", method = RequestMethod.GET)
     public void login(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
-        // Forward the request internally to Spring’s /login endpoint
-        request.getRequestDispatcher("/oauth2/authorization/cognito").forward(request, response);
+        // Redirect the client to start the OAuth2 authorization flow consistently.
+        // Using a client-side redirect avoids timing/race issues caused by internal forwards.
+        response.sendRedirect("/account-service/oauth2/authorization/cognito");
     }
     
-    @RequestMapping(value = "/delete", method=RequestMethod.GET)
-    public ResponseEntity<Void> deleteAccount(OAuth2AuthenticationToken authentication, HttpServletRequest request, HttpServletResponse response, @AuthenticationPrincipal Jwt jwt) {
+    @RequestMapping(value = "/userDelete", method=RequestMethod.GET)
+    public ResponseEntity<Void> deleteAccount(OAuth2AuthenticationToken authentication, HttpServletRequest request, HttpServletResponse response) {
 
         try (CognitoIdentityProviderClient cognitoClient = CognitoIdentityProviderClient.builder()
                 .region(Region.of(awsRegion))
@@ -95,18 +87,38 @@ public class AccountController {
             cognitoClient.deleteUser(deleteRequest);
 
             // Publish account deleted event
-            messagePublisher.publishAccountDeletedEvent(jwt.getClaimAsString("sub"));
+            // messagePublisher.publishAccountDeletedEvent((String) authentication.getPrincipal().getAttributes().get("sub"));
 
             // Force logout by clearing security context and invalidating session
             SecurityContextHolder.clearContext();
             request.getSession().invalidate();
 
-            // Redirect to homepage after successful deletion and logout
-            return ResponseEntity.status(HttpStatus.FOUND).header(HttpHeaders.LOCATION, "/").build();
+            // Return success response
+            return ResponseEntity.ok().build();
 
         } catch (CognitoIdentityProviderException e) {
-            // Redirect to homepage on error as well
-            return ResponseEntity.status(HttpStatus.FOUND).header(HttpHeaders.LOCATION, "/").build();
+            // Return bad request with Cognito error details
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .header("X-Error-Message", "Cognito error: " + e.getMessage())
+                .build();
+        } catch (Exception e) {
+            // Return bad request for other errors
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .header("X-Error-Message", "Account deletion failed: " + e.getMessage())
+                .build();
         }
-    }    
+    }
+
+    @RequestMapping(value = "/session", method = RequestMethod.GET)
+    public ResponseEntity<?> getSession(OAuth2AuthenticationToken authentication) {
+        // Spring populates authentication with Cognito user info
+        Map<String, Object> attributes = authentication.getPrincipal().getAttributes();
+        Map<String, Object> user = Map.of(
+            "id", attributes.get("sub"),
+            "email", attributes.get("email"),
+            "name", attributes.getOrDefault("name", authentication.getName())
+        );
+
+        return ResponseEntity.ok(Map.of("user", user));
+    }
 }
