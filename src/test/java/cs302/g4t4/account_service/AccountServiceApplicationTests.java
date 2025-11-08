@@ -20,7 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
     "COGNITO_USER_POOL_CLIENT_ID=test-client-id",
     "COGNITO_CLIENT_SECRET=test-secret",
     "COGNITO_USER_POOL_DOMAIN=https://test.auth.us-east-1.amazoncognito.com",
-    "COGNITO_LOGOUT_URI=http://localhost/"
+    "FRONTEND_URL=http://localhost/"
 })
 class AccountServiceApplicationTests {
 
