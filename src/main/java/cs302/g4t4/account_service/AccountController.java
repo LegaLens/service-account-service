@@ -64,6 +64,7 @@ public class AccountController {
 
     @RequestMapping(value = "/userLogin", method = RequestMethod.GET)
     public void login(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
+        System.out.println("[AccountController] Login endpoint called");
         // Redirect the client to start the OAuth2 authorization flow consistently.
         // Using a client-side redirect avoids timing/race issues caused by internal forwards.
         response.sendRedirect("/account-service/oauth2/authorization/cognito");
