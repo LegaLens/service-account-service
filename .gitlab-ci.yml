@@ -42,19 +42,27 @@ release-image:
   only:
     - main
 
-update-deployment:
+deploy-to-ecs:
   stage: Deploy
-  image: alpine:3.18
+  image:
+    name: amazon/aws-cli:latest
+    entrypoint: [""]
+  before_script: []
+  script:
+    - echo "Forcing new deployment for ECS service..."
+    - aws ecs update-service
+        --cluster $CI_AWS_ECS_CLUSTER
+        --service $CI_AWS_ECS_SERVICE
+        --force-new-deployment
+        --region ap-southeast-1
+    - echo "Waiting for deployment to stabilize..."
+    - aws ecs wait services-stable
+        --cluster $CI_AWS_ECS_CLUSTER
+        --services $CI_AWS_ECS_SERVICE
+        --region ap-southeast-1
+    - echo "Deployment completed successfully"
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
   needs:
     - release-image
-  before_script:
-    - apk add --no-cache bash jq curl python3 groff less git aws-cli
-    - export PATH="$PATH:/root/.local/bin"
-  variables:
-    ECS_CLUSTER: legalens-cluster
-    ECS_SERVICE: account-service
-    TASKDEF_FAMILY: account-service
-  script:
-    - set -euxo pipefail
-    # Force ECS service to redeploy existing task definition
-    - aws ecs update-service --cluster "$ECS_CLUSTER" --service "$ECS_SERVICE" --force-new-deployment --region $AWS_DEFAULT_REGION
+  when: manual
