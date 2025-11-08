@@ -30,6 +30,9 @@ public class SecurityConfiguration {
     @Value("${app.login-success-redirect}")
     private String cognitoLoginUri;
 
+    @Value("${FRONTEND_URL}")
+    private String frontendUrl;
+
     @SuppressFBWarnings(value = "EI_EXPOSE_REP2", justification = "CognitoLogoutHandler is immutable and safe to store directly. Trying to solve this creates circular dependency issues when injecting application context.")
     private final CognitoLogoutHandler cognitoLogoutHandler;
 
@@ -71,7 +74,7 @@ public class SecurityConfiguration {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOrigins(Arrays.asList("http://localhost:3000"));
+        configuration.setAllowedOrigins(Arrays.asList(frontendUrl));
         configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(Arrays.asList("*"));
         configuration.setAllowCredentials(true);
