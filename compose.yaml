@@ -14,33 +14,9 @@ services:
       - COGNITO_USER_POOL_DOMAIN=${COGNITO_USER_POOL_DOMAIN}
       - FRONTEND_URL=${FRONTEND_URL}
       - ACCOUNT_SERVICE_URL=${ACCOUNT_SERVICE_URL}
-      # RabbitMQ configuration
-      - SPRING_RABBITMQ_HOST=rabbitmq
-      - SPRING_RABBITMQ_PORT=5672
-      - SPRING_RABBITMQ_USERNAME=guest
-      - SPRING_RABBITMQ_PASSWORD=guest
-    # depends_on:
-      # - rabbitmq
     networks:
       - account-network
     restart: unless-stopped
-
-#   rabbitmq:
-#     image: rabbitmq:3-management-alpine
-#     ports:
-#       - "5672:5672"   # AMQP port
-#       - "15672:15672" # Management UI
-#     environment:
-#       - RABBITMQ_DEFAULT_USER=guest
-#       - RABBITMQ_DEFAULT_PASS=guest
-#     volumes:
-#       - rabbitmq_data:/var/lib/rabbitmq
-#     networks:
-#       - account-network
-#     restart: unless-stopped
-
-# volumes:
-#   rabbitmq_data:
 
 networks:
   account-network:
