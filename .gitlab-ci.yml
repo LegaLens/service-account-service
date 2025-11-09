@@ -1,6 +1,7 @@
 stages:
   - Static Analysis
   - Test
+  - E2E Test
   - Release
   - Deploy
   
@@ -22,6 +23,27 @@ integration-tests:
       coverage_report:
         coverage_format: jacoco
         path: target/site/jacoco/jacoco.xml
+
+e2e-tests:
+  stage: E2E Test
+  image: mcr.microsoft.com/playwright:v1.40.0-jammy
+  before_script:
+    - cd ../e2e-tests
+    - npm ci
+  script:
+    - npx playwright test
+  variables:
+    TEST_USER_EMAIL: $TEST_USER_EMAIL
+    TEST_USER_PASSWORD: $TEST_USER_PASSWORD
+  artifacts:
+    when: on_failure
+    paths:
+      - e2e-tests/test-results/
+      - e2e-tests/playwright-report/
+  allow_failure: true
+  only:
+    - main
+    - merge_requests
 
 release-image:
   stage: Release
