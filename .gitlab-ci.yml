@@ -39,6 +39,7 @@ release-image:
 
     - docker push "$ECR_IMAGE:$CI_COMMIT_SHA"
     - docker push "$ECR_IMAGE:latest"
+  when: manual
   only:
     - main
 
@@ -65,4 +66,3 @@ deploy-to-ecs:
     - if: $CI_COMMIT_BRANCH == "main"
   needs:
     - release-image
-  when: manual
