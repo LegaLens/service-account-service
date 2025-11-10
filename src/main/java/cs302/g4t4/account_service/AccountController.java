@@ -37,6 +37,9 @@ public class AccountController {
     @Value("${app.aws.region}")
     private String awsRegion;
 
+    @Value("${ACCOUNT_SERVICE_URL}")
+    private String ACCOUNT_SERVICE_URL;
+
     @Autowired
     private OAuth2AuthorizedClientService authorizedClientService;
 
@@ -67,7 +70,7 @@ public class AccountController {
         System.out.println("[AccountController] Login endpoint called");
         // Redirect the client to start the OAuth2 authorization flow consistently.
         // Using a client-side redirect avoids timing/race issues caused by internal forwards.
-        response.sendRedirect("/account-service/oauth2/authorization/cognito");
+        response.sendRedirect(ACCOUNT_SERVICE_URL + "/account-service/oauth2/authorization/cognito");
     }
     
     @RequestMapping(value = "/userDelete", method=RequestMethod.GET)
