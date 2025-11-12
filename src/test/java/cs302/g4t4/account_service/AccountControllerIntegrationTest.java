@@ -10,6 +10,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.oauth2Login;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.hamcrest.Matchers.startsWith;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -56,5 +57,12 @@ class AccountControllerIntegrationTest {
         mockMvc.perform(get("/userLogin"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(header().exists("Location"));
+    }
+
+    @Test
+    void logoutShouldRedirectToCognito() throws Exception {
+        mockMvc.perform(get("/userLogout").with(oauth2Login()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(header().string("Location", startsWith("https://test.auth.us-east-1.amazoncognito.com")));
     }
 }
