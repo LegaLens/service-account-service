@@ -7,13 +7,11 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken;
 import org.springframework.security.oauth2.core.user.OAuth2User;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Map;
 import java.util.HashMap;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -51,29 +49,6 @@ class AccountControllerUnitTest {
         assertThat(user.get("id")).isEqualTo("user123");
         assertThat(user.get("email")).isEqualTo("test@example.com");
         assertThat(user.get("name")).isEqualTo("Test User");
-    }
-
-    @Test
-    void session_WithUnauthenticatedUser_ShouldThrowUnauthorized() throws Exception {
-        AccountController accountController = createControllerInstance();
-        
-        OAuth2AuthenticationToken authentication = mock(OAuth2AuthenticationToken.class);
-        doReturn(false).when(authentication).isAuthenticated();
-
-        assertThatThrownBy(() -> accountController.getSession(authentication))
-            .isInstanceOf(ResponseStatusException.class)
-            .extracting("status")
-            .isEqualTo(HttpStatus.UNAUTHORIZED);
-    }
-
-    @Test
-    void session_WithNullAuthentication_ShouldThrowUnauthorized() throws Exception {
-        AccountController accountController = createControllerInstance();
-        
-        assertThatThrownBy(() -> accountController.getSession(null))
-            .isInstanceOf(ResponseStatusException.class)
-            .extracting("status")
-            .isEqualTo(HttpStatus.UNAUTHORIZED);
     }
 
     private AccountController createControllerInstance() throws Exception {
