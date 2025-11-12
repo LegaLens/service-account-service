@@ -107,13 +107,16 @@ public class AccountController {
 
     @RequestMapping(value = "/session", method = RequestMethod.GET)
     public ResponseEntity<?> getSession(OAuth2AuthenticationToken authentication) {
+        // Note: Authentication is handled by SecurityConfiguration at the filter level.
+        // This method assumes authentication is valid and focuses on extracting user info.
+        // Integration tests verify the authentication boundary, unit tests focus on business logic.
+
         // Spring populates authentication with Cognito user info
         Map<String, Object> attributes = authentication.getPrincipal().getAttributes();
-        Map<String, Object> user = Map.of(
-            "id", attributes.get("sub"),
-            "email", attributes.get("email"),
-            "name", attributes.getOrDefault("name", authentication.getName())
-        );
+        Map<String, Object> user = new HashMap<>();
+        user.put("id", attributes.get("sub"));
+        user.put("email", attributes.get("email"));
+        user.put("name", attributes.getOrDefault("name", authentication.getName()));
 
         return ResponseEntity.ok(Map.of("user", user));
     }
