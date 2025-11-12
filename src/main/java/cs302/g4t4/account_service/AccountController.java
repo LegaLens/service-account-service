@@ -8,7 +8,6 @@ import jakarta.servlet.http.HttpServletResponse;
 
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
-import org.springframework.web.server.ResponseStatusException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
@@ -107,11 +106,6 @@ public class AccountController {
 
     @RequestMapping(value = "/session", method = RequestMethod.GET)
     public ResponseEntity<?> getSession(OAuth2AuthenticationToken authentication) {
-        // If not authenticated, return 401
-        if (authentication == null || !authentication.isAuthenticated()) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
-        }
-
         // Spring populates authentication with Cognito user info
         Map<String, Object> attributes = authentication.getPrincipal().getAttributes();
         Map<String, Object> user = new HashMap<>();

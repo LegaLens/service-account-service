@@ -34,7 +34,6 @@ class AccountControllerUnitTest {
         attributes.put("email", "test@example.com");
         attributes.put("name", "Test User");
 
-        when(authentication.isAuthenticated()).thenReturn(true);
         when(authentication.getPrincipal()).thenReturn(oauth2User);
         when(oauth2User.getAttributes()).thenReturn(attributes);
 
