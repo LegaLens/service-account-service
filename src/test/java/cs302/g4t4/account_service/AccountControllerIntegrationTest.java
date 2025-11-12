@@ -2,7 +2,7 @@ package cs302.g4t4.account_service;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+// import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc; //(Remove this)
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
@@ -13,7 +13,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.hamcrest.Matchers.startsWith;
 
 @SpringBootTest
-@AutoConfigureMockMvc
+// @AutoConfigureMockMvc //(Remove this)
 @TestPropertySource(properties = {
     "COGNITO_USER_POOL_CLIENT_ID=test-client-id",
     "COGNITO_CLIENT_SECRET=test-secret",
