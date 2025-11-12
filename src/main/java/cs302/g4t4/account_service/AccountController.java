@@ -107,6 +107,11 @@ public class AccountController {
 
     @RequestMapping(value = "/session", method = RequestMethod.GET)
     public ResponseEntity<?> getSession(OAuth2AuthenticationToken authentication) {
+        // If not authenticated, return 401
+        if (authentication == null || !authentication.isAuthenticated()) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
+        }
+
         // Spring populates authentication with Cognito user info
         Map<String, Object> attributes = authentication.getPrincipal().getAttributes();
         Map<String, Object> user = new HashMap<>();

@@ -59,9 +59,19 @@ class AccountControllerUnitTest {
         AccountController accountController = createControllerInstance();
         
         OAuth2AuthenticationToken authentication = mock(OAuth2AuthenticationToken.class);
-        when(authentication.isAuthenticated()).thenReturn(false);
+        doReturn(false).when(authentication).isAuthenticated();
 
         assertThatThrownBy(() -> accountController.getSession(authentication))
+            .isInstanceOf(ResponseStatusException.class)
+            .extracting("status")
+            .isEqualTo(HttpStatus.UNAUTHORIZED);
+    }
+
+    @Test
+    void session_WithNullAuthentication_ShouldThrowUnauthorized() throws Exception {
+        AccountController accountController = createControllerInstance();
+        
+        assertThatThrownBy(() -> accountController.getSession(null))
             .isInstanceOf(ResponseStatusException.class)
             .extracting("status")
             .isEqualTo(HttpStatus.UNAUTHORIZED);
