@@ -28,30 +28,41 @@ release-image:
   image: docker:28.3.2
   services:
     - docker:28.3.2-dind
-  variables:
-    ECR_REGISTRY: 642886299285.dkr.ecr.ap-southeast-1.amazonaws.com/legalens
-    ECR_REPOSITORY: account-service
   before_script:
     - apk add --no-cache aws-cli
-    - aws ecr get-login-password --region $AWS_DEFAULT_REGION | docker login --username AWS --password-stdin $ECR_REGISTRY
+    - aws ecr get-login-password --region $AWS_REGION | docker login --username AWS --password-stdin $AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com
+    - export ECR_IMAGE="$AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/$ECR_REPO_NAME"
   script:
-    - docker build --pull -t "$ECR_REGISTRY/$ECR_REPOSITORY:latest" -t "$ECR_REGISTRY/$ECR_REPOSITORY:$CI_COMMIT_SHA" .
-    - docker push "$ECR_REGISTRY/$ECR_REPOSITORY" --all-tags
-  when: manual
+    - docker build -f Dockerfile --pull
+        -t "$ECR_IMAGE:$CI_COMMIT_SHA"
+        -t "$ECR_IMAGE:latest" .
 
-update-deployment:
+    - docker push "$ECR_IMAGE:$CI_COMMIT_SHA"
+    - docker push "$ECR_IMAGE:latest"
+  only:
+    - main
+
+deploy-to-ecs:
   stage: Deploy
-  image: alpine:3.18
+  image:
+    name: amazon/aws-cli:latest
+    entrypoint: [""]
+  before_script: []
+  script:
+    - echo "Forcing new deployment for ECS service..."
+    - aws ecs update-service
+        --cluster $CI_AWS_ECS_CLUSTER
+        --service $CI_AWS_ECS_SERVICE
+        --force-new-deployment
+        --region ap-southeast-1
+    - echo "Waiting for deployment to stabilize..."
+    - aws ecs wait services-stable
+        --cluster $CI_AWS_ECS_CLUSTER
+        --services $CI_AWS_ECS_SERVICE
+        --region ap-southeast-1
+    - echo "Deployment completed successfully"
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
   needs:
     - release-image
-  before_script:
-    - apk add --no-cache bash jq curl python3 groff less git aws-cli
-    - export PATH="$PATH:/root/.local/bin"
-  variables:
-    ECS_CLUSTER: legalens-cluster
-    ECS_SERVICE: account-service
-    TASKDEF_FAMILY: account-service
-  script:
-    - set -euxo pipefail
-    # Force ECS service to redeploy existing task definition
-    - aws ecs update-service --cluster "$ECS_CLUSTER" --service "$ECS_SERVICE" --force-new-deployment --region $AWS_DEFAULT_REGION
+  when: manual
