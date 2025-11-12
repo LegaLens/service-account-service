@@ -2,12 +2,9 @@ package cs302.g4t4.account_service;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
-import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.oauth2.client.OAuth2AuthorizedClientService;
 import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken;
 import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.web.server.ResponseStatusException;
@@ -22,14 +19,11 @@ import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 class AccountControllerUnitTest {
 
-    @Mock
-    private OAuth2AuthorizedClientService authorizedClientService;
-
-    @InjectMocks
-    private AccountController accountController;
-
     @Test
-    void session_WithAuthenticatedOAuth2User_ShouldReturnUserInfo() {
+    void session_WithAuthenticatedOAuth2User_ShouldReturnUserInfo() throws Exception {
+        // Create controller instance using reflection to avoid Spring dependency issues
+        AccountController accountController = createControllerInstance();
+        
         // Mock Authentication and OAuth2User
         OAuth2AuthenticationToken authentication = mock(OAuth2AuthenticationToken.class);
         OAuth2User oauth2User = mock(OAuth2User.class);
@@ -61,7 +55,9 @@ class AccountControllerUnitTest {
     }
 
     @Test
-    void session_WithUnauthenticatedUser_ShouldThrowUnauthorized() {
+    void session_WithUnauthenticatedUser_ShouldThrowUnauthorized() throws Exception {
+        AccountController accountController = createControllerInstance();
+        
         OAuth2AuthenticationToken authentication = mock(OAuth2AuthenticationToken.class);
         when(authentication.isAuthenticated()).thenReturn(false);
 
@@ -69,6 +65,12 @@ class AccountControllerUnitTest {
             .isInstanceOf(ResponseStatusException.class)
             .extracting("status")
             .isEqualTo(HttpStatus.UNAUTHORIZED);
+    }
+
+    private AccountController createControllerInstance() throws Exception {
+        // Use reflection to create instance without Spring dependencies
+        Class<?> clazz = Class.forName("cs302.g4t4.account_service.AccountController");
+        return (AccountController) clazz.getDeclaredConstructor().newInstance();
     }
 
     // Add more unit tests for other methods, mocking dependencies as needed
