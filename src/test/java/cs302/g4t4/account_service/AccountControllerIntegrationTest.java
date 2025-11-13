@@ -13,7 +13,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.hamcrest.Matchers.startsWith;
 
 @SpringBootTest
-// @AutoConfigureMockMvc
+@AutoConfigureMockMvc
 @TestPropertySource(properties = {
     "COGNITO_USER_POOL_CLIENT_ID=test-client-id",
     "COGNITO_CLIENT_SECRET=test-secret",
